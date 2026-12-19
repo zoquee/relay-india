@@ -1,6 +1,6 @@
 # Relay India
 
-[Live pickup board](https://relay-india.zoquee.workers.dev) · [Route planner](https://relay-india.zoquee.workers.dev/planner) · [Data sources](DATA.md) · [Python API](backend/README.md)
+[Interactive introduction](https://relay-india.zoquee.workers.dev) · [Live pickup board](https://relay-india.zoquee.workers.dev/board) · [Route planner](https://relay-india.zoquee.workers.dev/planner) · [Data sources](DATA.md) · [Python API](backend/README.md)
 
 Relay connects Indian restaurants with NGOs collecting surplus food. Anyone can browse the live board. You need an organization account to publish an offer or request a pickup. An empty board means there are no matching offers.
 
@@ -14,6 +14,21 @@ Relay connects Indian restaurants with NGOs collecting surplus food. Anyone can 
 Participants supply their own identities, registration numbers and food details. Relay does not verify them or inspect food. Check credentials, labelling and suitability directly before handoff. See [FSSAI surplus food regulations](https://www.fssai.gov.in/docs/food-law/regulations/Gazette_Notification_Surplus_Food_06_08_2019.pdf).
 
 The public board rounds coordinates to two decimal places. Once requested, each party can see the other’s registration number. Exact address and contact sharing with the partner ends at collection, withdrawal, cancellation or expiry. Account deletion is available under My account after pending pickups are resolved. Daily cleanup removes listings more than 30 days past the pickup deadline. MapLibre loads [OpenFreeMap](https://openfreemap.org/) and [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) for the viewed area. Building coverage varies.
+
+## Interactive introduction
+
+The React and TypeScript homepage uses a procedural Three.js tiffin, a custom shader for the cloth wrap and a linear-light postprocessing pass for the lens and food transitions. Drag the tiffin or use the arrow keys to rotate it. Chapter buttons jump directly to each step. The board and planner are separate entry points and can be opened without loading the story.
+
+The [four-week calculator](https://relay-india.zoquee.workers.dev/#impact) multiplies weight by weekly pickup frequency and four weeks. It estimates potential supply. The food textures are AI-generated illustrations. Neither is a record of actual donations.
+
+The visual references come from [Orzoni](https://orzoni.com/). Aeris One informed the chapter transitions, KÖLD the fabric reveal, 20H the studio lighting and Saved Places the map/list interaction. The [Pool Light](https://orzoni.com/t/pool-light) fragment shader runs directly in WebGL2. The site respects reduced motion and has a static fallback. Font and library notices ship with the assets.
+
+The production bundle is committed. To rebuild after editing the source in `story/`, run these commands at the repository root.
+
+```sh
+npm ci --prefix story
+npm run build --prefix story
+```
 
 ## Run the exchange
 

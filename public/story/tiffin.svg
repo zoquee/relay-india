@@ -1,0 +1,8 @@
+<svg viewBox="0 0 560 620" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="s"><stop stop-color="#514f44"/><stop offset=".2" stop-color="#fffff8"/><stop offset=".37" stop-color="#aca794"/><stop offset=".6" stop-color="#fff"/><stop offset=".79" stop-color="#55564c"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#626058"/></linearGradient>
+<linearGradient id="light"><stop stop-color="black" stop-opacity=".37"/><stop offset=".21" stop-color="white" stop-opacity=".28"/><stop offset=".46" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#3b1204" stop-opacity=".37"/></linearGradient>
+<path id="pot" d="M110 184v85c0 63 340 63 340 0v-85Q280 254 110 184"/>
+<g id="layer"><use href="#pot"/><use href="#pot" fill="url(#light)"/><path fill="url(#s)" d="M106 181c0 66 348 66 348 0v13c0 63-348 63-348 0z"/><rect x="396" y="205" width="26" height="45" rx="6" fill="url(#s)"/></g></defs>
+<g transform="rotate(-7 280 300)"><use href="#layer" y="204" fill="#185444"/><use href="#layer" y="102" fill="#fff2d9"/><use href="#layer" fill="#e7622e"/>
+<text x="273" y="387" text-anchor="middle" fill="#193c31" font-size="61" font-family="Georgia" font-weight="bold">Relay</text>
+<ellipse cx="280" cy="181" rx="174" ry="48" fill="url(#s)"/><ellipse cx="280" cy="173" rx="167" ry="43" fill="#ed783e"/><ellipse cx="280" cy="170" rx="143" ry="32" fill="url(#light)"/><path d="M194 170v-40q0-11 10-11h152q10 0 10 11v40" stroke="url(#s)" stroke-width="17" fill="none"/><rect x="222" y="106" width="118" height="26" rx="10" fill="#173b31"/></g></svg>

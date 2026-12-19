@@ -53,6 +53,7 @@ let me = null,
   geo,
   picker,
   markers = [],
+  selectedID,
   socket,
   connected = false,
   valid = false,
@@ -63,7 +64,7 @@ let me = null,
   activeCard,
   latest = "",
   timer;
-const now = () => Math.floor((Date.now() + delta) / 1000);
+const now = () => Math.floor(Date.now() / 1000) + delta;
 const stamp = (t) =>
   new Date(t * 1000).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -107,8 +108,17 @@ dlg.addEventListener("cancel", (e) => {
   if ($("secret") && !$("secured").checked) {
     e.preventDefault();
     issue(Error("Save your private key first."));
+  } else {
+    e.preventDefault();
+    dismiss();
   }
 });
+function dismiss() {
+  const resume = !!$("secret");
+  dlg.close();
+  if (resume) resumePickup();
+  else pendingPickup = pendingAction = null;
+}
 dlg.addEventListener("close", () => {
   if (!dlg.open) {
     picker?.remove();
@@ -409,18 +419,38 @@ function position() {
     );
   });
 }
+const mappable = (d) =>
+  geo && ["open", "requested", "confirmed"].includes(d.state);
+function mapButton(d) {
+  return mappable(d)
+    ? btn("pin:" + d.id, "Show on map", "plain", "map-pin")
+    : "";
+}
+function highlight(id, reveal = true) {
+  selectedID = id;
+  for (const { marker, ids } of markers)
+    marker.getElement().classList.toggle("is-picked", ids.includes(id));
+  for (const card of $("cards").querySelectorAll(".card")) {
+    const picked = card.dataset.id === id;
+    card.classList.toggle("is-picked", picked);
+    if (reveal && picked) {
+      const box = card.getBoundingClientRect();
+      const list = $("cards").getBoundingClientRect();
+      if (box.top < list.top || box.bottom > list.bottom)
+        $("cards").scrollTop += box.top - list.top;
+    }
+  }
+}
 function pins(rows) {
   if (!geo) return;
   $("world").classList.toggle(
     "has-offers",
     rows.some((d) => ["open", "confirmed", "requested"].includes(d.state)),
   );
-  for (const m of markers) m.remove();
+  for (const { marker } of markers) marker.remove();
   markers = [];
   const grouped = new Map();
-  for (const d of rows.filter(
-    (x) => !["cancelled", "expired", "collected"].includes(x.state),
-  )) {
+  for (const d of rows.filter(mappable)) {
     const group = d.lat + "," + d.lon;
     if (!grouped.has(group)) grouped.set(group, []);
     grouped.get(group).push(d);
@@ -431,6 +461,12 @@ function pins(rows) {
     el.className = "marker" + (d.state === "open" ? "" : " active");
     el.textContent = list.length > 1 ? list.length + " pickups" : d.kg + " kg";
     el.title = d.food + " · " + d.city;
+    el.setAttribute(
+      "aria-label",
+      list.length > 1
+        ? el.textContent + " near " + d.city
+        : el.title + " · " + el.textContent,
+    );
     el.onclick = () =>
       list.length === 1
         ? detail(d.id)
@@ -442,11 +478,12 @@ function pins(rows) {
               )
               .join(""),
           );
-    markers.push(
-      new maplibregl.Marker({ element: el })
+    markers.push({
+      ids: list.map((x) => x.id),
+      marker: new maplibregl.Marker({ element: el })
         .setLngLat([d.lon, d.lat])
         .addTo(geo),
-    );
+    });
   }
 }
 const scene = `<svg viewBox="0 0 220 150" aria-hidden="true"><ellipse cx="113" cy="127" rx="92" ry="10" fill="#e4e8d9"/><circle cx="113" cy="77" r="65" fill="#f9ecce"/><g fill="#c7d8b9"><path d="M13 119V75h25V55h26v65M163 120V51h22v22h19v46"/></g><path fill="#f9d690" d="M68 118V39h85v79z"/><path fill="#faf4dc" d="M58 66h104l-12-30H70z"/><path fill="#cb542a" d="M58 66l12-30h12l-6 30zm35 0 4-30h13v30zm34 0-4-30h13l8 30z"/><path stroke="#195447" stroke-width="6" stroke-linecap="round" d="M67 35h85"/><path fill="#226352" d="M76 75h28v43H76zm35 0h34v22h-34z"/><path fill="#5c9a61" d="M7 105q18-4 25 12-7-25 8-32 11 16-3 34 23-25 25-11l-12 15H18z"/><path fill="#ee9c42" d="M123 92h66v35h-66z"/><path fill="#c3622b" d="M158 92h31v35h-31z"/><path fill="#fff6db" d="M134 92h10v13h-10z"/><path fill="#30765b" d="M159 93q-26-1-29-19 28-1 29 19m1 0q0-21 25-28-1 25-25 28"/></svg>`;
@@ -504,28 +541,32 @@ function render() {
         .map(
           (
             d,
-          ) => `<article class="card"><div class="between"><h3>${esc(d.food)}</h3><span class="badge">${d.state === "open" ? d.kg + " kg" : d.state}</span></div>
+          ) => `<article class="card" data-id="${esc(d.id)}"><div class="between"><h3>${esc(d.food)}</h3><span class="badge">${d.state === "open" ? d.kg + " kg" : d.state}</span></div>
  <p>${esc(d.donor)} · ${esc(d.city)}</p><p>${d.kg} kg · ${esc(d.diet)}</p>
  <p class="strong">${["collected", "cancelled", "expired"].includes(d.state) ? "Pickup window ended or closed" : "Collect by " + stamp(d.pickup) + " · " + remaining(d.pickup) + " left"}</p>
- ${btn("item:" + d.id, d.mine && d.state === "requested" ? "Review request" : "View details", d.state === "requested" || d.state === "confirmed" ? "ink" : "")}</article>`,
+ <div class="card-actions">${btn("item:" + d.id, d.mine && d.state === "requested" ? "Review request" : "View details", d.state === "requested" || d.state === "confirmed" ? "ink" : "")}${mapButton(d)}</div></article>`,
         )
         .join("")
     : `<div class="empty">${scene}<h3>${!valid ? "Connecting to Relay" : filtered ? "No matches here" : mine ? "No pickups yet" : "No open offers right now"}</h3><p>${!valid ? "Checking the pickup board…" : filtered ? "Try another area or clear your filters." : mine ? "Your posted offers or requested pickups will appear here." : "New listings appear here automatically while this page is open."}</p>
  ${filtered ? btn("clear", "Clear filters") + (!me ? btn("ngo", "Register as an NGO", "plain", "hand-heart") : "") : mine ? btn("all", "Browse offers") : !me ? btn("ngo", "Register as an NGO", "ink", "hand-heart") : me?.role === "ngo" ? btn("refresh", "Refresh listings") : btn("main", "List surplus food", "ink", "plus")}</div>`;
   $("cards")
-    .querySelectorAll(".card button")
-    .forEach((button, index) => {
+    .querySelectorAll(".card")
+    .forEach((card, index) => {
       const row = rows[index];
-      button.setAttribute(
-        "aria-label",
-        button.textContent + " for " + row.food + " from " + row.donor,
-      );
+      for (const button of card.querySelectorAll("button"))
+        button.setAttribute(
+          "aria-label",
+          button.textContent + " for " + row.food + " from " + row.donor,
+        );
     });
-  if (focusedAction?.startsWith("item:") && !dlg.open)
+  if (/^(item|pin):/.test(focusedAction) && !dlg.open)
     $("cards")
       .querySelector('[data-act="' + focusedAction + '"]')
       ?.focus({ preventScroll: true });
   pins(rows);
+  if (selectedID && rows.some((row) => row.id === selectedID))
+    highlight(selectedID, false);
+  else selectedID = null;
 }
 async function refresh() {
   const seq = ++serial;
@@ -541,7 +582,7 @@ async function refresh() {
       $("cards")
         .querySelectorAll(".card")
         .forEach((card) => {
-          const row = find(card.querySelector("button").dataset.act.slice(5));
+          const row = find(card.dataset.id);
           if (row && ["open", "confirmed", "requested"].includes(row.state))
             card.querySelector(".strong").textContent =
               "Collect by " +
@@ -550,7 +591,7 @@ async function refresh() {
               remaining(row.pickup) +
               " left";
         });
-      return;
+      return resolveEntry();
     }
     if (signature !== latest) {
       const old = me;
@@ -586,6 +627,7 @@ async function refresh() {
       latest = signature;
     }
     render();
+    resolveEntry();
   } catch {
     if (seq === serial) {
       valid = false;
@@ -614,10 +656,54 @@ function connect() {
     setTimeout(connect, 8000);
   };
 }
-let pendingPickup;
+// Consume a homepage action only after the board has established the session.
+// A socket connection may supersede the first fetch during page load.
+let entry = new URL(location.href).searchParams.get("action");
+let pendingPickup,
+  pendingAction,
+  awaitingSession = false;
+function resolveEntry() {
+  if (entry) {
+    const action = entry;
+    entry = null;
+    const url = new URL(location.href);
+    url.searchParams.delete("action");
+    history.replaceState(history.state, "", url);
+    if (!dlg.open) enter(action);
+  }
+  if (awaitingSession && me) resumePickup();
+}
+function enter(action) {
+  if (action === "guide") return how();
+  if (action === "login") return profile();
+  if (action === "mine") return browse(true);
+  if (action === "offer") {
+    if (!me || me.role === "restaurant") return post();
+    toast("Sign in as a restaurant to offer food.");
+    return;
+  }
+  if (action === "ngo") {
+    if (!me) return join("ngo");
+    if (me.role !== "ngo") return toast("Sign in as an NGO to request food.");
+    browse(false);
+    $("search").focus();
+  }
+}
 function resumePickup() {
+  if (!me) {
+    awaitingSession = true;
+    return;
+  }
+  awaitingSession = false;
   const id = pendingPickup;
-  pendingPickup = null;
+  const action = pendingAction;
+  pendingPickup = pendingAction = null;
+  if (
+    action === "mine" ||
+    (action === "offer" && me.role === "restaurant") ||
+    (action === "ngo" && me.role === "ngo")
+  )
+    return enter(action);
   if (!id || me?.role !== "ngo") return;
   if (find(id)?.state === "open") detail(id);
   else toast("This offer is no longer available. Browse other pickups.");
@@ -625,10 +711,11 @@ function resumePickup() {
 function join(role = "restaurant") {
   if (me) return profile();
   pendingPickup = detailID || ($("login") ? pendingPickup : null);
-  if (pendingPickup) role = "ngo";
+  if (pendingPickup || pendingAction === "ngo") role = "ngo";
+  if (role === "ngo" && !pendingPickup) pendingAction = "ngo";
   show(
     "Register your organization",
-    `<p>Choose a passkey or a generated sign-in key below. Your organization’s name and city are public. Phone numbers are shared only after approval.</p>
+    `${btn("login", "Already registered? Sign in", "plain")}<p>Choose a passkey or a generated sign-in key below. Your organization’s name and city are public. Phone numbers are shared only after approval.</p>
  <form id="join"><label>Account type<select name="role"><option value="restaurant">Restaurant · donate food</option><option value="ngo" ${role === "ngo" ? "selected" : ""}>NGO · collect food</option></select></label>
  ${field("name", "Organization name", 'maxlength="70" minlength="2" autocomplete="organization"')}
  <div class="cols">${field("city", "Operating city", 'list="cities" maxlength="60" minlength="2"')}<datalist id="cities">${options(Object.keys(cities).slice(1))}</datalist>
@@ -652,7 +739,7 @@ function join(role = "restaurant") {
   roleInput.onchange();
 }
 function login() {
-  pendingPickup = detailID;
+  pendingPickup = detailID || ($("join") ? pendingPickup : null);
   show(
     "Sign in to Relay",
     `${btn("pass", "Sign in with a passkey", "ink", "focus")}<p>Or enter your private sign-in key.</p><form id="login">${field("key", "Sign-in key", 'type="password" autocomplete="current-password" placeholder="relay-…"')}<button class="primary">Sign in with key</button></form>${btn("join", "Register an organization", "plain")}`,
@@ -685,7 +772,10 @@ async function signed(result) {
   }
 }
 function post() {
-  if (!me) return join();
+  if (!me) {
+    pendingAction = "offer";
+    return join();
+  }
   if (me.role !== "restaurant") return browse(false);
   const place =
     cities[me.city] || cities[$("city").value] || cities["All India"];
@@ -776,6 +866,7 @@ function progress(d) {
 function detail(id) {
   const d = find(id);
   if (!d) return toast("This listing has changed. Refresh the board.");
+  highlight(id);
   let controls = "",
     info = "";
   const action = (a, t, cls = "ink") => btn("action:" + a, t, cls);
@@ -814,7 +905,7 @@ function detail(id) {
  <div><h3>Ingredients & handling</h3><p>${esc(d.notes)}</p></div>
  ${d.ngo ? `<p>NGO · ${esc(d.ngo)}</p>` : ""}
  ${d.partnerRef ? `<p>Partner registration · ${esc(d.partnerRef)} (self-declared)</p>` : ""}
- ${info}${controls}${btn("pin", "Show on map", "plain", "map-pin")}
+ ${info}${controls}${mapButton(d)}
  <small>Verify the organization and food details independently. Relay does not inspect food or certify participants.</small>`,
     id,
   );
@@ -844,7 +935,10 @@ async function act(action, code) {
   }
 }
 function browse(own) {
-  if (own && !me) return login();
+  if (own && !me) {
+    pendingAction = "mine";
+    return login();
+  }
   mine = own;
   diet = "";
   $("search").value = "";
@@ -921,7 +1015,7 @@ document.addEventListener("click", async (e) => {
       case "close":
         if ($("secret") && !$("secured").checked)
           throw Error("Save your key before closing this window.");
-        dlg.close();
+        dismiss();
         break;
       case "join":
         join();
@@ -993,8 +1087,11 @@ document.addEventListener("click", async (e) => {
         await act(k);
         break;
       case "pin": {
-        let d = find(detailID);
-        dlg.close();
+        const d = find(k);
+        if (!d || !mappable(d))
+          throw Error("This pickup is unavailable on the map.");
+        if (dlg.open) dlg.close();
+        highlight(k);
         go([d.lon, d.lat], d.address ? 17 : 14, 50);
         $("world").scrollIntoView({ block: "center" });
         break;

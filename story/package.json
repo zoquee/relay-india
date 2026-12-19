@@ -1,0 +1,26 @@
+{
+  "name": "relay-story",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "tsc && esbuild main.tsx --bundle --minify --target=es2022 --format=esm --legal-comments=linked --outfile=../public/story/relay.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "private": true
+}
