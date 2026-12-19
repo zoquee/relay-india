@@ -469,11 +469,12 @@ function surface(canvas, model) {
   }
   recolor();
   g.setAttribute("position", new T.Float32BufferAttribute(model.vertices, 3));
-  g.setAttribute("color", new T.BufferAttribute(rgb, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
   scene.add(new T.Mesh(g, material));
   return {
     refresh() {
       recolor();
+      g.getAttribute("color").array.set(rgb);
       g.getAttribute("color").needsUpdate = true;
     },
     draw({ yaw, pitch, scale, width, height, cx, cz }) {
