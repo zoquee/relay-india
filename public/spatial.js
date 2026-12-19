@@ -589,6 +589,12 @@ export function createSpatial(container, onSelect = () => {}) {
       height = (view.height = root.clientHeight);
     if (!width || !height) return;
     const small = width < 520;
+    // Leave room for both lines of the route player on narrow screens.
+    const playerHeight =
+      featured < 0
+        ? 0
+        : (document.getElementById("tour")?.offsetHeight || 0) + 14;
+    const lift = Math.max(0, playerHeight - (small ? 55 : 81));
     const scale = (view.scale = Math.max(width / 42, height / 33) * view.zoom);
     const xs = nodes.map((n) => Number(n.lon)),
       ys = nodes.map((n) => Number(n.lat));
@@ -607,7 +613,9 @@ export function createSpatial(container, onSelect = () => {}) {
       const n = nodes[i],
         x = (u[i] * (width - (small ? 132 : 180)) * view.zoom) / scale;
       const z =
-        ((-v[i] * Math.max(55, height - (small ? 180 : 202)) + 16) *
+        ((-v[i] * Math.max(55, height - (small ? 180 : 202) - lift) +
+          16 -
+          lift / 2) *
           view.zoom) /
         (scale * sin(initial.pitch));
       const pt = { x: x * a + z * b, z: -x * b + z * a };
@@ -674,16 +682,21 @@ export function createSpatial(container, onSelect = () => {}) {
       h: 20,
     }));
     const right = small ? 53 : 66;
-    used.push({ x: width - right, y: 0, w: right, h: small ? 178 : 199 });
+    used.push({ x: width - right, y: 0, w: right, h: small ? 193 : 199 });
     used.push({ x: 0, y: 0, w: 227, h: small ? 73 : 78 });
     used.push({ x: 0, y: height - 54, w: 268, h: 65 });
 
     used.push({ x: width - 161, y: height - 63, w: 161, h: 63 });
     used.push({ x: 174, y: 0, w: 66, h: 74 });
-    if (featured >= 0) used.push({ x: 0, y: height - 88, w: width, h: 88 });
+    if (featured >= 0)
+      used.push({ x: 0, y: height - playerHeight, w: width, h: playerHeight });
+    const priority = (n) =>
+      n.name === selected ||
+      (featured >= 0 &&
+        [routes[featured].from, routes[featured].to].includes(n.name));
     const sorted = [...nodes].sort(
       (a, b) =>
-        Number(b.name === selected) - Number(a.name === selected) ||
+        Number(priority(b)) - Number(priority(a)) ||
         Number(b.hub) - Number(a.hub),
     );
     for (const n of sorted) {

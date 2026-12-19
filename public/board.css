@@ -819,3 +819,171 @@ label > * {
     padding: 12px 16px;
   }
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tour button + button {
+  display: flex;
+  width: auto;
+  min-width: 44px;
+  padding: 0 12px;
+}
+.tour button:hover {
+  background: #fff;
+}
+.geo .maplibregl-ctrl-bottom-right {
+  max-width: 100%;
+}
+.geo .maplibregl-ctrl-attrib {
+  line-height: 16px;
+}
+#join {
+  gap: 10px;
+}
+#join label > * {
+  margin-top: 3px;
+}
+#join input:not([type="checkbox"]),
+#join select {
+  padding: 8px 12px;
+}
+#body:has(#join) {
+  gap: 10px;
+  padding-block: 14px;
+}
+#body:has(#join) p {
+  font-size: 14px;
+}
+.empty button + button {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .geo {
+    height: 390px;
+  }
+  .tour {
+    bottom: 61px;
+    gap: 5px;
+    left: 10px;
+  }
+  .tour button + button {
+    padding: 0 9px;
+  }
+  .find input {
+    font-size: 16px;
+  }
+  .cam select {
+    max-width: min(34vw, 145px);
+  }
+  .geo .maplibregl-ctrl-attrib {
+    font-size: 10px;
+  }
+  .headline p {
+    font-size: 14px;
+  }
+  .headline .primary {
+    min-height: 44px;
+  }
+  #account button {
+    min-height: 44px;
+  }
+  #join {
+    gap: 14px;
+  }
+  nav {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 365px) {
+  .tour #explore {
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .tour button + button {
+    padding: 0 6px;
+  }
+  .cam select {
+    max-width: 30vw;
+  }
+  .geo .maplibregl-ctrl-top-right {
+    right: 0;
+  }
+}
+/* City names are navigation. Food pins carry a weight and a solid fill. */
+#world .city-stop {
+  background: transparent;
+  border: 0;
+  font:
+    700 13px/1 DM,
+    sans-serif;
+  color: #143f35;
+  gap: 6px;
+  text-shadow:
+    0 0 3px #fff,
+    0 1px 2px white,
+    1px 0 2px white,
+    -1px 0 2px white;
+  padding: 0;
+  height: 36px;
+  display: none;
+}
+#world.overview:not(.has-offers) .city-stop {
+  display: flex;
+}
+.city-stop:is(
+  [data-city="Mumbai"],
+  [data-city="Delhi"],
+  [data-city="Bengaluru"]
+) {
+  flex-direction: row-reverse;
+}
+.city-stop::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #bc4019;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 4px #bc401924,
+    0 1px 4px #43210e4d;
+}
+#world .city-stop:hover {
+  color: #983510;
+}
+.city-stop:hover::before,
+.city-stop:focus-visible::before {
+  box-shadow: 0 0 0 7px #bc401932;
+}
+@media (max-width: 600px) {
+  #world .city-stop {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #world.overview:not(.has-offers)
+    .city-stop:is([data-city="Chennai"], [data-city="Hyderabad"]) {
+    display: none;
+  }
+  #world .city-stop[data-city="Kolkata"] {
+    flex-direction: column;
+    height: auto;
+    transform-origin: top left;
+    align-items: flex-start;
+  }
+  .geo .maplibregl-ctrl-attrib {
+    font-size: 10px;
+  }
+}
+@media (max-width: 370px) {
+  nav a,
+  nav button {
+    font-size: 12px;
+    padding-inline: 0;
+  }
+}

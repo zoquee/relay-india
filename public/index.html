@@ -11,7 +11,7 @@
     />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
-    <link rel="stylesheet" href="board.css" />
+    <link rel="stylesheet" href="board.css?v=2" />
     <script>
       if (new URLSearchParams(location.search).has("plan"))
         location.replace("/planner" + location.search);
@@ -19,7 +19,7 @@
     <script defer src="vendor/maplibre-gl.js"></script>
     <script defer src="vendor/passkey.js"></script>
     <script defer src="icons.js"></script>
-    <script defer src="board.js"></script>
+    <script defer src="board.js?v=2"></script>
   </head>
   <body>
     <header>
@@ -76,10 +76,28 @@
               Explore Bengaluru in 3D</button
             ><button
               data-act="resetMap"
-              aria-label="Return to India view"
+              aria-label="India · Return to India view"
               title="Return to India view"
-              data-icon="map-pin"
-            ></button>
+            >
+              India
+            </button>
+            <button
+              data-act="rotate"
+              title="Rotate map 45 degrees"
+              aria-label="Rotate map 45 degrees"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7" />
+              </svg>
+            </button>
           </div>
           <div id="mapNote" hidden></div>
         </div>
@@ -93,7 +111,7 @@
               <input
                 id="search"
                 type="search"
-                placeholder="Search city, food or restaurant"
+                placeholder="City, food or restaurant"
                 aria-label="Search city, food or restaurant"
               /><button
                 data-act="filter"
@@ -103,7 +121,8 @@
             </div>
             <div id="tags"></div>
           </div>
-          <div id="cards" aria-live="polite">
+          <div id="results" role="status" class="sr-only"></div>
+          <div id="cards">
             <p>Looking for available pickups…</p>
           </div>
         </aside>

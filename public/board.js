@@ -141,7 +141,7 @@ function mapAt(el, center, pitch, zoom, small = false) {
     center,
     pitch,
     zoom,
-    minZoom: 3,
+    minZoom: small ? 3 : 2,
     maxZoom: 19,
     maxPitch: 75,
     attributionControl: false,
@@ -165,21 +165,79 @@ function mapAt(el, center, pitch, zoom, small = false) {
         m.setPaintProperty(layer.id, "background-color", "#f6efd9");
     }
     if (small) return;
+    for (const layer of m.getStyle().layers) {
+      if (
+        layer.id.startsWith("water_name") ||
+        layer.id.startsWith("label_country") ||
+        [
+          "poi_r20",
+          "poi_r7",
+          "poi_r1",
+          "poi_transit",
+          "label_state",
+          "label_city",
+          "label_city_capital",
+        ].includes(layer.id)
+      ) {
+        const minimum = layer.id.startsWith("poi") ? 17.3 : 5.6;
+        m.setLayerZoomRange(
+          layer.id,
+          Math.max(layer.minzoom || 0, minimum),
+          layer.maxzoom || 24,
+        );
+      }
+    }
+    m.setLight({
+      anchor: "viewport",
+      position: [1.5, 215, 42],
+      color: "#fff4df",
+      intensity: 0.48,
+    });
     if (m.getLayer("building-3d")) {
+      const buildings = m
+        .getStyle()
+        .layers.find((layer) => layer.id === "building-3d");
+      m.addLayer(
+        {
+          id: "building-shade",
+          type: "fill",
+          source: buildings.source,
+          "source-layer": buildings["source-layer"],
+          filter: buildings.filter,
+          minzoom: 14,
+          paint: {
+            "fill-color": "#553b28",
+            "fill-opacity": 0.17,
+            "fill-translate-anchor": "viewport",
+            "fill-translate": [
+              "interpolate",
+              ["exponential", 1.5],
+              ["zoom"],
+              14,
+              ["literal", [1, 1]],
+              17,
+              ["literal", [6, 4]],
+              19,
+              ["literal", [17, 11]],
+            ],
+          },
+        },
+        "building-3d",
+      );
       m.setPaintProperty("building-3d", "fill-extrusion-color", [
         "interpolate",
         ["linear"],
         ["coalesce", ["get", "render_height"], 5],
         0,
-        "#f6dfc1",
+        "#fff1cf",
         15,
-        "#efbb95",
+        "#f3c298",
         60,
-        "#c57655",
+        "#cb7957",
       ]);
       m.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.94);
     }
-    m.addSource("height", {
+    const elevation = {
       type: "raster-dem",
       tiles: [
         "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
@@ -189,21 +247,36 @@ function mapAt(el, center, pitch, zoom, small = false) {
       maxzoom: 12,
       attribution:
         '<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>',
-    });
+    };
+    m.addSource("height", elevation);
+    m.addSource("shading", { ...elevation, maxzoom: 10 });
     const labels = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
     m.addLayer(
       {
         id: "relief",
-        source: "height",
+        source: "shading",
         type: "hillshade",
         maxzoom: 13,
         paint: {
           "hillshade-shadow-color": "#385444",
           "hillshade-highlight-color": "#fff7da",
-          "hillshade-exaggeration": 0.55,
+          "hillshade-exaggeration": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            3,
+            0.08,
+            6,
+            0.28,
+            10,
+            0.52,
+          ],
         },
       },
-      labels,
+      m
+        .getStyle()
+        .layers.find((l) => l.type === "fill" && l["source-layer"] === "water")
+        ?.id || labels,
     );
     const terrain = () => {
       if (m.getZoom() > 10) {
@@ -223,17 +296,28 @@ function national() {
       [67, 6],
       [98, 37],
     ],
-    { padding: 35, maxZoom: 5, pitch: 12, bearing: 0, duration: 550 },
+    {
+      padding: {
+        top: 62,
+        bottom: window.innerWidth <= 600 ? 86 : 60,
+        left: 18,
+        right: 18,
+      },
+      maxZoom: 5,
+      pitch: 0,
+      bearing: 0,
+      duration: 550,
+    },
   );
 }
-function go(center, zoom = 16, pitch = 58) {
+function go(center, zoom = 16.2, pitch = 59) {
   if (geo?.getTerrain()) geo.setTerrain(null);
   geo?.easeTo({ center, zoom, pitch, bearing: pitch ? -16 : 0, duration: 850 });
 }
 function initMap() {
   $("city").innerHTML = options(Object.keys(cities));
   try {
-    geo = mapAt("world", cities["All India"], 12, 4);
+    geo = mapAt("world", cities["All India"], 0, 3);
     const updateTilt = () => {
       const tilted = geo.getPitch() > 5;
       $("tilt").textContent = tilted ? "2D" : "3D";
@@ -250,6 +334,7 @@ function initMap() {
     });
     geo.on("load", () => {
       $("mapNote").hidden = true;
+      addCityShortcuts();
     });
     national();
   } catch {
@@ -260,20 +345,52 @@ function initMap() {
   $("city").onchange = () => {
     const k = $("city").value;
     if (k === "All India") national();
+    else if (k === "Bengaluru" && window.innerWidth <= 600)
+      go([77.5961, 12.9733], 16.25);
     else go(cities[k]);
 
     render();
   };
 }
+const stops = [
+  "Bengaluru",
+  "Mumbai",
+  "Delhi",
+  "Hyderabad",
+  "Chennai",
+  "Kolkata",
+];
+function addCityShortcuts() {
+  // These are shortcuts into the 3D map. Actual offers always take priority.
+  for (const city of stops) {
+    const el = document.createElement("button");
+    el.className = "city-stop";
+    const west = ["Bengaluru", "Mumbai", "Delhi"].includes(city);
+    el.dataset.city = city;
+    el.setAttribute("aria-label", "View " + city + " in 3D");
+    el.textContent = city;
+    el.onclick = () => {
+      $("city").value = city;
+      $("city").onchange();
+      $("city").focus({ preventScroll: true });
+    };
+    new maplibregl.Marker({
+      element: el,
+      anchor: west ? "right" : "left",
+      offset: [west ? 6 : -6, 0],
+    })
+      .setLngLat(cities[city])
+      .addTo(geo);
+  }
+  const toggle = () =>
+    $("world").classList.toggle(
+      "overview",
+      geo.getZoom() < 5.5 && geo.getPitch() < 25,
+    );
+  geo.on("move", toggle);
+  toggle();
+}
 function tourNext() {
-  const stops = [
-    "Bengaluru",
-    "Mumbai",
-    "Delhi",
-    "Hyderabad",
-    "Chennai",
-    "Kolkata",
-  ];
   return stops[(stops.indexOf($("city").value) + 1) % stops.length];
 }
 function position() {
@@ -294,6 +411,10 @@ function position() {
 }
 function pins(rows) {
   if (!geo) return;
+  $("world").classList.toggle(
+    "has-offers",
+    rows.some((d) => ["open", "confirmed", "requested"].includes(d.state)),
+  );
   for (const m of markers) m.remove();
   markers = [];
   const grouped = new Map();
@@ -330,6 +451,7 @@ function pins(rows) {
 }
 const scene = `<svg viewBox="0 0 220 150" aria-hidden="true"><ellipse cx="113" cy="127" rx="92" ry="10" fill="#e4e8d9"/><circle cx="113" cy="77" r="65" fill="#f9ecce"/><g fill="#c7d8b9"><path d="M13 119V75h25V55h26v65M163 120V51h22v22h19v46"/></g><path fill="#f9d690" d="M68 118V39h85v79z"/><path fill="#faf4dc" d="M58 66h104l-12-30H70z"/><path fill="#cb542a" d="M58 66l12-30h12l-6 30zm35 0 4-30h13v30zm34 0-4-30h13l8 30z"/><path stroke="#195447" stroke-width="6" stroke-linecap="round" d="M67 35h85"/><path fill="#226352" d="M76 75h28v43H76zm35 0h34v22h-34z"/><path fill="#5c9a61" d="M7 105q18-4 25 12-7-25 8-32 11 16-3 34 23-25 25-11l-12 15H18z"/><path fill="#ee9c42" d="M123 92h66v35h-66z"/><path fill="#c3622b" d="M158 92h31v35h-31z"/><path fill="#fff6db" d="M134 92h10v13h-10z"/><path fill="#30765b" d="M159 93q-26-1-29-19 28-1 29 19m1 0q0-21 25-28-1 25-25 28"/></svg>`;
 function render() {
+  const focusedAction = document.activeElement?.dataset.act;
   const count = items.filter(
     (x) =>
       (x.mine || x.assigned) && ["requested", "confirmed"].includes(x.state),
@@ -337,9 +459,12 @@ function render() {
   document.querySelector("[data-act=mine]").textContent = count
     ? "My pickups (" + count + ")"
     : "My pickups";
-  $("account").innerHTML = me
-    ? btn("profile", "My account", "ink", "store")
-    : btn("login", "Sign in") + btn("join", "Register", "ink");
+  if ($("account").dataset.user !== (me?.id || "guest")) {
+    $("account").dataset.user = me?.id || "guest";
+    $("account").innerHTML = me
+      ? btn("profile", "My account", "ink", "store")
+      : btn("login", "Sign in") + btn("join", "Register", "ink");
+  }
   $("main").innerHTML =
     me?.role === "ngo"
       ? icon("hand-heart") + "Find pickups"
@@ -364,6 +489,12 @@ function render() {
         .toLowerCase()
         .includes(q),
   );
+  const summary =
+    rows.length +
+    (rows.length === 1 ? " pickup" : " pickups") +
+    (place ? " in " + place : "");
+  if ($("results") && $("results").textContent !== summary)
+    $("results").textContent = summary;
   $("tags").innerHTML =
     (place ? btn("resetMap", esc(place) + " ×") : "") +
     (diet ? btn("clearDiet", esc(diet) + " ×") : "");
@@ -380,7 +511,20 @@ function render() {
         )
         .join("")
     : `<div class="empty">${scene}<h3>${!valid ? "Connecting to Relay" : filtered ? "No matches here" : mine ? "No pickups yet" : "No open offers right now"}</h3><p>${!valid ? "Checking the pickup board…" : filtered ? "Try another area or clear your filters." : mine ? "Your posted offers or requested pickups will appear here." : "New listings appear here automatically while this page is open."}</p>
- ${filtered ? btn("clear", "Clear filters") : mine ? btn("all", "Browse offers") : !me ? btn("ngo", "Register as an NGO", "ink", "hand-heart") : me?.role === "ngo" ? btn("refresh", "Refresh listings") : btn("main", "List surplus food", "ink", "plus")}</div>`;
+ ${filtered ? btn("clear", "Clear filters") + (!me ? btn("ngo", "Register as an NGO", "plain", "hand-heart") : "") : mine ? btn("all", "Browse offers") : !me ? btn("ngo", "Register as an NGO", "ink", "hand-heart") : me?.role === "ngo" ? btn("refresh", "Refresh listings") : btn("main", "List surplus food", "ink", "plus")}</div>`;
+  $("cards")
+    .querySelectorAll(".card button")
+    .forEach((button, index) => {
+      const row = rows[index];
+      button.setAttribute(
+        "aria-label",
+        button.textContent + " for " + row.food + " from " + row.donor,
+      );
+    });
+  if (focusedAction?.startsWith("item:") && !dlg.open)
+    $("cards")
+      .querySelector('[data-act="' + focusedAction + '"]')
+      ?.focus({ preventScroll: true });
   pins(rows);
 }
 async function refresh() {
@@ -389,8 +533,25 @@ async function refresh() {
     const data = await api("board");
     if (seq !== serial) return;
     delta = data.now - Math.floor(Date.now() / 1000);
+    const recovered = !valid;
     valid = true;
     const signature = JSON.stringify([data.me, data.items]);
+    if (!recovered && signature === latest) {
+      $("sync").textContent = connected ? "Live" : "Refresh";
+      $("cards")
+        .querySelectorAll(".card")
+        .forEach((card) => {
+          const row = find(card.querySelector("button").dataset.act.slice(5));
+          if (row && ["open", "confirmed", "requested"].includes(row.state))
+            card.querySelector(".strong").textContent =
+              "Collect by " +
+              stamp(row.pickup) +
+              " · " +
+              remaining(row.pickup) +
+              " left";
+        });
+      return;
+    }
     if (signature !== latest) {
       const old = me;
       me = data.me;
@@ -453,11 +614,21 @@ function connect() {
     setTimeout(connect, 8000);
   };
 }
+let pendingPickup;
+function resumePickup() {
+  const id = pendingPickup;
+  pendingPickup = null;
+  if (!id || me?.role !== "ngo") return;
+  if (find(id)?.state === "open") detail(id);
+  else toast("This offer is no longer available. Browse other pickups.");
+}
 function join(role = "restaurant") {
   if (me) return profile();
+  pendingPickup = detailID || ($("login") ? pendingPickup : null);
+  if (pendingPickup) role = "ngo";
   show(
     "Register your organization",
-    `<p>Use your organization’s details. Listings show its name and city. Phone numbers are shared only after approval.</p>
+    `<p>Choose a passkey or a generated sign-in key below. Your organization’s name and city are public. Phone numbers are shared only after approval.</p>
  <form id="join"><label>Account type<select name="role"><option value="restaurant">Restaurant · donate food</option><option value="ngo" ${role === "ngo" ? "selected" : ""}>NGO · collect food</option></select></label>
  ${field("name", "Organization name", 'maxlength="70" minlength="2" autocomplete="organization"')}
  <div class="cols">${field("city", "Operating city", 'list="cities" maxlength="60" minlength="2"')}<datalist id="cities">${options(Object.keys(cities).slice(1))}</datalist>
@@ -470,6 +641,7 @@ function join(role = "restaurant") {
   );
   const f = $("join"),
     roleInput = f.elements.role;
+  if ($("city").selectedIndex > 0) f.elements.city.value = $("city").value;
   roleInput.onchange = () => {
     const donor = roleInput.value === "restaurant";
     $("regLabel").textContent = donor
@@ -480,6 +652,7 @@ function join(role = "restaurant") {
   roleInput.onchange();
 }
 function login() {
+  pendingPickup = detailID;
   show(
     "Sign in to Relay",
     `${btn("pass", "Sign in with a passkey", "ink", "focus")}<p>Or enter your private sign-in key.</p><form id="login">${field("key", "Sign-in key", 'type="password" autocomplete="current-password" placeholder="relay-…"')}<button class="primary">Sign in with key</button></form>${btn("join", "Register an organization", "plain")}`,
@@ -506,7 +679,10 @@ async function signed(result) {
       `<p>This sign-in key gives full account access. Save it in a password manager before leaving. Never give it to a pickup partner.</p><input id="secret" aria-label="Private key" readonly value="${esc(result.key)}">${btn("copy", "Copy key")}
  <label class="agree"><input type="checkbox" id="secured">I’ve stored my private key safely.</label>${btn("done", "Continue to Relay", "ink")}`,
     );
-  } else toast("Signed in");
+  } else {
+    toast("Signed in");
+    resumePickup();
+  }
 }
 function post() {
   if (!me) return join();
@@ -673,6 +849,7 @@ function browse(own) {
   diet = "";
   $("search").value = "";
   $("city").selectedIndex = 0;
+  national();
   render();
 }
 function how() {
@@ -691,7 +868,10 @@ document.addEventListener("submit", async (e) => {
   const f = e.target,
     obj = Object.fromEntries(new FormData(f)),
     b = e.submitter;
-  if (b?.disabled) return;
+  if (b?.disabled || f.getAttribute("aria-busy") === "true") return;
+  const buttons = f.querySelectorAll("button:not([disabled])");
+  f.setAttribute("aria-busy", "true");
+  buttons.forEach((button) => (button.disabled = true));
   $("error").textContent = "";
   if (b) b.disabled = true;
   try {
@@ -726,7 +906,8 @@ document.addEventListener("submit", async (e) => {
   } catch (err) {
     issue(err);
   } finally {
-    if (b) b.disabled = false;
+    f.removeAttribute("aria-busy");
+    buttons.forEach((button) => (button.disabled = false));
   }
 });
 document.addEventListener("click", async (e) => {
@@ -779,6 +960,7 @@ document.addEventListener("click", async (e) => {
         if (!$("secured").checked)
           throw Error("Store your key and check the box to continue.");
         dlg.close();
+        resumePickup();
         break;
       case "delete":
         if (!confirm("Permanently delete your account and its offers?")) break;
@@ -843,6 +1025,14 @@ document.addEventListener("click", async (e) => {
         diet = k || "";
         dlg.close();
         render();
+        break;
+      case "rotate":
+        if (geo)
+          geo.easeTo({
+            bearing: geo.getBearing() + 45,
+            pitch: Math.max(geo.getPitch(), 45),
+            duration: 700,
+          });
         break;
       case "top":
         if (geo) geo.easeTo({ pitch: geo.getPitch() > 5 ? 0 : 60, bearing: 0 });

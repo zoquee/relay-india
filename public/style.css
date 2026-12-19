@@ -991,4 +991,118 @@ dialog > .line {
     font-size: 11px;
   }
 }
-nav .exchange{color:var(--green);font-weight:750;font-size:14px;text-decoration:none}@media(max-width:620px){nav{overflow-x:auto}nav>*{white-space:nowrap}}
+nav .exchange {
+  color: var(--green);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+nav button {
+  gap: 0;
+}
+nav > * {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dark.share,
+#run,
+.key,
+.place,
+.tools,
+.dusk,
+.hint {
+  border-radius: 36px;
+}
+.key,
+.place,
+.tools,
+.dusk,
+#tour:not([hidden]) {
+  background: rgba(255, 254, 249, 0.91);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 1px 3px #12271f17,
+    0 5px 18px #153e3621;
+}
+.dusk,
+.tools button,
+#tour button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.hint {
+  background: var(--ink);
+  color: white;
+  min-height: 44px;
+  gap: 8px;
+}
+.hint:hover {
+  background: var(--green);
+}
+.hint svg {
+  stroke: currentColor;
+}
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+.tools button:focus-visible {
+  outline-offset: -4px;
+}
+@media (max-width: 600px) {
+  nav .exchange {
+    font-size: 13px;
+  }
+  nav button {
+    padding-inline: 0;
+  }
+  .place {
+    min-height: 44px;
+  }
+  .key {
+    min-height: 44px;
+  }
+  #tour button {
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 460px) {
+  nav button .long {
+    display: none;
+  }
+  nav button[data-a="guide"] {
+    text-transform: capitalize;
+  }
+}
+@media (max-width: 365px) {
+  nav .long {
+    display: none;
+  }
+  nav .exchange {
+    text-transform: capitalize;
+  }
+  nav button,
+  nav .exchange {
+    font-size: 12px;
+  }
+  nav {
+    gap: 4px;
+  }
+  .dusk {
+    left: 161px;
+  }
+  .hint {
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .key,
+  .place,
+  .tools,
+  .dusk,
+  #tour:not([hidden]) {
+    background: #fffef9;
+    backdrop-filter: none;
+  }
+}

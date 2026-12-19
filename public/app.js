@@ -1,4 +1,4 @@
-import { createSpatial } from "./spatial.js";
+import { createSpatial } from "./spatial.js?v=2";
 const $ = (id) => document.getElementById(id),
   dlg = document.querySelector("dialog");
 const icon = (k) =>
@@ -602,14 +602,22 @@ function library() {
 let lane = -1,
   loop = null;
 function endTour() {
+  const returnFocus = $("tour").contains(document.activeElement);
   clearTimeout(loop);
   loop = null;
   lane = -1;
   $("tour").hidden = true;
   $("map").classList.remove("playing");
   view?.feature(-1);
+  if (returnFocus)
+    document.querySelector('[data-a="tour"]').focus({ preventScroll: true });
 }
 function playLane(i, play = true) {
+  const focusAction = $("tour").contains(document.activeElement)
+    ? document.activeElement.dataset.a
+    : document.activeElement?.dataset.a === "tour"
+      ? "toggle"
+      : null;
   clearTimeout(loop);
   loop = null;
   const routes = result.routes;
@@ -631,6 +639,10 @@ function playLane(i, play = true) {
           `<button data-a="${a}" aria-label="${title}" title="${title}">${icon(k)}</button>`,
       )
       .join("")}</div>`;
+  if (focusAction)
+    $("tour")
+      .querySelector('[data-a="' + focusAction + '"]')
+      ?.focus({ preventScroll: true });
   if (play)
     loop = setTimeout(
       () => (lane + 1 === routes.length ? endTour() : playLane(lane + 1)),
