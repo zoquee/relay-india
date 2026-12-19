@@ -3,159 +3,162 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Relay • Food rescue in India</title>
+    <meta name="referrer" content="no-referrer" />
+    <title>Relay India • Surplus food pickups</title>
     <meta
       name="description"
-      content="Match surplus food to nearby kitchens in a 3D model of Bengaluru. Compare delivery time, transport emissions and cost."
+      content="Coordinate local food rescue in India. Restaurants list surplus, NGOs request collection, and both confirm handoff."
     />
-    <link rel="stylesheet" href="style.css" />
     <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="board.css" />
+    <script>
+      if (new URLSearchParams(location.search).has("plan"))
+        location.replace("/planner" + location.search);
+    </script>
+    <script defer src="vendor/maplibre-gl.js"></script>
+    <script defer src="vendor/passkey.js"></script>
+    <script defer src="icons.js"></script>
+    <script defer src="board.js"></script>
   </head>
   <body>
     <header>
       <div class="wrap bar">
-        <a class="brand" href="./"
-          ><img width="41" height="41" alt="" src="mark.svg" />Relay</a
+        <a class="brand" href="/"
+          ><img alt="" src="mark.svg" width="38" />Relay</a
         >
         <nav>
-          <button class="active" data-a="home">Planner</button
-          ><button data-a="forecast">Forecast</button
-          ><button data-a="saved">Saved plans</button
-          ><button data-a="guide">Field guide</button>
+          <button data-act="all" class="selected">Live board</button
+          ><button data-act="mine">My pickups</button
+          ><a href="/planner">Planner</a
+          ><button data-act="how">How it works</button>
         </nav>
-        <button class="dark share" data-a="share" data-i="share-2">
-          Share plan
-        </button>
+        <div id="account" class="row">
+          <button data-act="login">Sign in</button
+          ><button data-act="join" class="ink">Register</button>
+        </div>
       </div>
     </header>
-    <main class="wrap" id="home">
-      <div class="title">
+    <main class="wrap">
+      <div class="headline">
         <div>
-          <h1>Food rescue <i>planner</i></h1>
-          <p>
-            Find a kitchen for surplus food before the delivery window closes.
+          <h1>Surplus food <i>pickups</i></h1>
+          <p id="lead">
+            Connect a restaurant with a local NGO and get surplus food collected
+            in time.
           </p>
         </div>
-        <div class="row">
-          <button data-a="sources" class="plain" data-i="book-open">
-            Data sources</button
-          ><button data-a="network" data-i="pencil">Edit network</button>
-        </div>
+        <button id="main" data-act="main" class="primary"></button>
       </div>
-      <section class="board">
-        <article id="map">
-          <div id="stage"></div>
-          <button class="place" data-a="sources" data-i="map-pin">
-            <span
-              ><span id="city">Bengaluru, India</span
-              ><small id="mode">Example quantities</small></span
-            >
-          </button>
-          <div class="tools">
-            <button
-              data-a="expand"
-              title="Expand view"
-              aria-label="Expand view"
-              data-i="maximize"
-            ></button
+      <section class="layout">
+        <div class="geo">
+          <div id="world"></div>
+          <div class="cam">
+            <select aria-label="Explore a city" id="city"></select
             ><button
-              data-a="plus"
-              aria-label="Zoom in"
-              title="Zoom in"
-              data-i="plus"
-            ></button
-            ><button
-              data-a="minus"
-              aria-label="Zoom out"
-              title="Zoom out"
-              data-i="minus"
-            ></button
-            ><button
-              data-a="recenter"
-              aria-label="Reset view"
-              title="Reset view"
-              data-i="focus"
+              data-act="locate"
+              data-icon="focus"
+              title="Find my location"
+              aria-label="Find my location"
             ></button>
           </div>
-          <button
-            class="dusk"
-            data-a="light"
-            data-i="moon"
-            title="Dusk view"
-            aria-label="Dusk view"
-          ></button>
-          <div class="key">
-            <span>Donor</span><span>Kitchen</span><span>Route</span>
+          <div class="views">
+            <button data-act="top" id="tilt">2D</button
+            ><button
+              data-act="full"
+              title="Expand map"
+              aria-label="Expand map"
+              data-icon="maximize"
+            ></button>
           </div>
-          <button class="hint" data-a="tour" data-i="play">Play routes</button>
-          <div id="tour" hidden></div>
-        </article>
-        <article class="control">
-          <div class="line">
-            <h2>Plan settings</h2>
-            <button data-a="reset" class="plain" data-i="rotate-ccw">
-              Reset
-            </button>
+          <div class="tour">
+            <button data-act="explore" id="explore">
+              Explore Bengaluru in 3D</button
+            ><button
+              data-act="resetMap"
+              aria-label="Return to India view"
+              title="Return to India view"
+              data-icon="map-pin"
+            ></button>
           </div>
-          <form id="form">
-            <div>
-              <label>Priority</label>
-              <div id="goals"></div>
-            </div>
-            <div id="ranges"></div>
-            <div>
-              <label for="closed">Unavailable donor</label>
-              <div class="sel"><select id="closed"></select></div>
-            </div>
-            <button class="orange" id="run" data-i="route">
-              Optimize routes
-            </button>
-          </form>
-          <div id="quick" role="status"></div>
-        </article>
-      </section>
-      <div class="line note">
-        <span id="note"
-          >Model city · Real locations with example supply and demand</span
-        ><span id="state" role="status">Loading plan…</span>
-      </div>
-      <section id="stats"></section>
-      <section id="routes">
-        <div class="line">
-          <h2>Delivery plan</h2>
-          <div class="row">
-            <button data-a="compare" data-i="scale">Compare</button
-            ><button data-a="risk" data-i="chart-line">Stress test</button
-            ><button data-a="export" data-i="download">CSV</button>
-          </div>
+          <div id="mapNote" hidden></div>
         </div>
-        <div id="summary"></div>
-        <div id="table"></div>
+        <aside>
+          <div class="panelHead">
+            <div class="between">
+              <h2 id="listTitle">Available food</h2>
+              <button data-act="refresh" id="sync">Connecting</button>
+            </div>
+            <div class="find">
+              <input
+                id="search"
+                type="search"
+                placeholder="Search city, food or restaurant"
+                aria-label="Search city, food or restaurant"
+              /><button
+                data-act="filter"
+                aria-label="Filter listings"
+                data-icon="sliders-horizontal"
+              ></button>
+            </div>
+            <div id="tags"></div>
+          </div>
+          <div id="cards" aria-live="polite">
+            <p>Looking for available pickups…</p>
+          </div>
+        </aside>
+      </section>
+      <div class="fine">
+        <span id="mapCaption"
+          >Approximate pins until approval · Select a city to see buildings in
+          3D</span
+        ><button data-act="how">Safety & privacy</button>
+      </div>
+      <section class="steps">
+        <div>
+          <span data-icon="store"></span>
+          <h3>Offer surplus</h3>
+          <p>
+            Share the quantity, ingredients, handling instructions and pickup
+            deadline.
+          </p>
+        </div>
+        <div>
+          <span data-icon="hand-heart"></span>
+          <h3>Arrange collection</h3>
+          <p>
+            An NGO requests the full lot. The restaurant reviews the request and
+            releases the address on approval.
+          </p>
+        </div>
+        <div>
+          <span data-icon="check"></span>
+          <h3>Confirm the handoff</h3>
+          <p>
+            At collection, the restaurant shares a six-digit code. The NGO
+            enters it to complete the pickup.
+          </p>
+        </div>
       </section>
       <footer>
-        <button data-a="sources" class="plain">
-          Locations from Bengaluru Smart City, © OpenStreetMap contributors and
-          GeoNames</button
-        ><button class="plain" data-a="guide">How Relay works</button>
+        Organizations are self-registered. Check credentials and food
+        suitability directly.
+        <a
+          href="https://www.fssai.gov.in/docs/food-law/regulations/Gazette_Notification_Surplus_Food_06_08_2019.pdf"
+          target="_blank"
+          rel="noopener"
+          >FSSAI surplus food regulations</a
+        >
       </footer>
     </main>
     <dialog aria-labelledby="heading">
-      <div class="line">
+      <div class="between modalHead">
         <h2 id="heading"></h2>
-        <button
-          class="plain"
-          aria-label="Close"
-          data-i="x"
-          data-a="close"
-        ></button>
+        <button aria-label="Close" data-act="close" data-icon="x"></button>
       </div>
-      <div id="content"></div>
+      <div id="body"></div>
+      <p id="error" role="alert"></p>
     </dialog>
-    <div id="toast" role="alert"></div>
-    <script src="icons.js"></script>
-    <script src="papaparse.min.js"></script>
-    <script src="models.js"></script>
-    <script src="predict.js"></script>
-    <script src="app.js" type="module"></script>
+    <div role="status" id="notice"></div>
   </body>
 </html>

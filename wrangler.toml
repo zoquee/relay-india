@@ -1,12 +1,17 @@
 name = "relay-india"
-main = "backend/worker.py"
+main = "live/gateway.js"
 compatibility_date = "2026-09-01"
-compatibility_flags = ["python_workers", "disable_python_external_sdk"]
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "./public"
 run_worker_first = ["/api/*"]
+
+[[services]]
+binding = "PLANNER"
+service = "relay-india-planner"
 
 [[d1_databases]]
 binding = "DB"
@@ -14,8 +19,13 @@ database_name = "relay-india"
 database_id = "e63c8eb5-cd18-446f-9242-bf10ea8a0230"
 migrations_dir = "backend/migrations"
 
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Board"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Board"]
+
 [triggers]
 crons = ["23 1 * * *"]
-
-
-

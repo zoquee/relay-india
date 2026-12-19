@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 python -B backend/local.py 8940
 ```
 
-Open http://127.0.0.1:8940 in a browser. The local database lives under .local. In a second terminal, test the HTTP endpoints including one share operation.
+Open http://127.0.0.1:8940/planner.html in a browser. The local database lives under .local. In a second terminal, test the HTTP endpoints including one share operation.
 
 ```sh
 python -B tests/smoke.py http://127.0.0.1:8940 --share
@@ -21,13 +21,15 @@ Use Wrangler to verify the same code in a local Python Worker and D1. Run the sm
 
 ```sh
 npx wrangler@4.176.0 d1 migrations apply relay-india --local
-npx wrangler@4.176.0 dev --local
+npx wrangler@4.176.0 dev --local --config planner.toml
 ```
 
-When deploying to a separate Cloudflare account, first create your own D1 database with `npx wrangler@4.176.0 d1 create relay-india` and replace database_id in wrangler.toml. For an existing account and database, keep the original ID. Migration 0001 creates the plan table and indexes. The binding is DB. Run the following commands only against your intended account.
+When deploying to a separate Cloudflare account, create your D1 database with `npx wrangler@4.176.0 d1 create relay-india` and replace database_id in both wrangler.toml and planner.toml. The shared binding is DB. Migration 0001 creates plans, 0002 adds the exchange, and 0003 separates test runs. Deploy the private Python service before the public gateway.
 
 ```sh
+npm ci --prefix live
 npx wrangler@4.176.0 d1 migrations apply relay-india --remote
+npx wrangler@4.176.0 deploy --config planner.toml
 npx wrangler@4.176.0 deploy
 ```
 

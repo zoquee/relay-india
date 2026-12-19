@@ -991,3 +991,4 @@ dialog > .line {
     font-size: 11px;
   }
 }
+nav .exchange{color:var(--green);font-weight:750;font-size:14px;text-decoration:none}@media(max-width:620px){nav{overflow-x:auto}nav>*{white-space:nowrap}}

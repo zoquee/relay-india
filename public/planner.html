@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Relay • Food rescue in India</title>
+    <meta
+      name="description"
+      content="Match surplus food to nearby kitchens in a 3D model of Bengaluru. Compare delivery time, transport emissions and cost."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img width="41" height="41" alt="" src="mark.svg" />Relay</a
+        >
+        <nav>
+          <a href="./" class="exchange">Live board</a>
+          <button class="active" data-a="home">Planner</button
+          ><button data-a="forecast">Forecast</button
+          ><button data-a="saved">Saved plans</button
+          ><button data-a="guide">Field guide</button>
+        </nav>
+        <button class="dark share" data-a="share" data-i="share-2">
+          Share plan
+        </button>
+      </div>
+    </header>
+    <main class="wrap" id="home">
+      <div class="title">
+        <div>
+          <h1>Food rescue <i>planner</i></h1>
+          <p>
+            Find a kitchen for surplus food before the delivery window closes.
+          </p>
+        </div>
+        <div class="row">
+          <button data-a="sources" class="plain" data-i="book-open">
+            Data sources</button
+          ><button data-a="network" data-i="pencil">Edit network</button>
+        </div>
+      </div>
+      <section class="board">
+        <article id="map">
+          <div id="stage"></div>
+          <button class="place" data-a="sources" data-i="map-pin">
+            <span
+              ><span id="city">Bengaluru, India</span
+              ><small id="mode">Example quantities</small></span
+            >
+          </button>
+          <div class="tools">
+            <button
+              data-a="expand"
+              title="Expand view"
+              aria-label="Expand view"
+              data-i="maximize"
+            ></button
+            ><button
+              data-a="plus"
+              aria-label="Zoom in"
+              title="Zoom in"
+              data-i="plus"
+            ></button
+            ><button
+              data-a="minus"
+              aria-label="Zoom out"
+              title="Zoom out"
+              data-i="minus"
+            ></button
+            ><button
+              data-a="recenter"
+              aria-label="Reset view"
+              title="Reset view"
+              data-i="focus"
+            ></button>
+          </div>
+          <button
+            class="dusk"
+            data-a="light"
+            data-i="moon"
+            title="Dusk view"
+            aria-label="Dusk view"
+          ></button>
+          <div class="key">
+            <span>Donor</span><span>Kitchen</span><span>Route</span>
+          </div>
+          <button class="hint" data-a="tour" data-i="play">Play routes</button>
+          <div id="tour" hidden></div>
+        </article>
+        <article class="control">
+          <div class="line">
+            <h2>Plan settings</h2>
+            <button data-a="reset" class="plain" data-i="rotate-ccw">
+              Reset
+            </button>
+          </div>
+          <form id="form">
+            <div>
+              <label>Priority</label>
+              <div id="goals"></div>
+            </div>
+            <div id="ranges"></div>
+            <div>
+              <label for="closed">Unavailable donor</label>
+              <div class="sel"><select id="closed"></select></div>
+            </div>
+            <button class="orange" id="run" data-i="route">
+              Optimize routes
+            </button>
+          </form>
+          <div id="quick" role="status"></div>
+        </article>
+      </section>
+      <div class="line note">
+        <span id="note"
+          >Model city · Real locations with example supply and demand</span
+        ><span id="state" role="status">Loading plan…</span>
+      </div>
+      <section id="stats"></section>
+      <section id="routes">
+        <div class="line">
+          <h2>Delivery plan</h2>
+          <div class="row">
+            <button data-a="compare" data-i="scale">Compare</button
+            ><button data-a="risk" data-i="chart-line">Stress test</button
+            ><button data-a="export" data-i="download">CSV</button>
+          </div>
+        </div>
+        <div id="summary"></div>
+        <div id="table"></div>
+      </section>
+      <footer>
+        <button data-a="sources" class="plain">
+          Locations from Bengaluru Smart City, © OpenStreetMap contributors and
+          GeoNames</button
+        ><button class="plain" data-a="guide">How Relay works</button>
+      </footer>
+    </main>
+    <dialog aria-labelledby="heading">
+      <div class="line">
+        <h2 id="heading"></h2>
+        <button
+          class="plain"
+          aria-label="Close"
+          data-i="x"
+          data-a="close"
+        ></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="alert"></div>
+    <script src="icons.js"></script>
+    <script src="papaparse.min.js"></script>
+    <script src="models.js"></script>
+    <script src="predict.js"></script>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

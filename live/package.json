@@ -1,0 +1,19 @@
+{
+  "name": "relay-exchange",
+  "version": "1.0.0",
+  "description": "",
+  "main": "gateway.js",
+  "scripts": {
+    "test": "node integration.mjs && node passkey-test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
+    "maplibre-gl": "5.20.2"
+  },
+  "private": true
+}
