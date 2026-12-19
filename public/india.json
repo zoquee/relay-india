@@ -1,0 +1,46 @@
+{
+  "city": "Bengaluru",
+  "country": "IN",
+  "attribution": "Bengaluru Smart City Ltd · © OpenStreetMap contributors · GeoNames",
+  "notice": "The eight locations are public reference points. Participation, supply, demand and operating status are unverified. Confirm arrangements directly before dispatch.",
+  "sources": [
+    {
+      "id": "benscl",
+      "title": "Bengaluru Smart City · Indira Canteens",
+      "url": "https://opendata.benscl.com/?q=dataset/list-indira-canteens-bengaluru/resource/316bf254-12c4-41fb-bce5-e860bba5c41e",
+      "asOf": "2023-08-22",
+      "download": "https://opendata.benscl.com/sites/default/files/Indira%20Canteen%20Details2.xlsx"
+    },
+    {
+      "id": "osm-kr",
+      "title": "KR Market · © OpenStreetMap contributors",
+      "url": "https://mapcarta.com/W23494413",
+      "asOf": null,
+      "record": "https://www.openstreetmap.org/way/23494413"
+    },
+    {
+      "id": "osm-russell",
+      "title": "Russell Market · © OpenStreetMap contributors",
+      "url": "https://mapcarta.com/W36913441",
+      "asOf": null,
+      "record": "https://www.openstreetmap.org/way/36913441"
+    },
+    {
+      "id": "geonames",
+      "title": "Madivala Market locality · GeoNames",
+      "url": "https://mapcarta.com/25736606",
+      "asOf": null,
+      "record": "https://www.geonames.org/6695464/madivala-market.html"
+    }
+  ],
+  "nodes": [
+    {"id":"kr","name":"KR Market","lat":12.96571,"lon":77.57627,"hub":true,"source":"osm-kr","address":"Krishna Rajendra Market, Bengaluru"},
+    {"id":"russell","name":"Russell Market","lat":12.98506,"lon":77.60587,"hub":true,"source":"osm-russell","address":"Russell Market, Shivajinagar"},
+    {"id":"madivala","name":"Madivala Market","lat":12.92202,"lon":77.62154,"hub":true,"source":"geonames","address":"Madivala Market area, approximate locality centre"},
+    {"id":"ic50","name":"Malleshwaram","lat":12.996672,"lon":77.569018,"hub":false,"source":"benscl","record":50,"address":"Indira Canteen, near KC General Hospital"},
+    {"id":"ic36","name":"Domlur","lat":12.963178,"lon":77.63772,"hub":false,"source":"benscl","record":36,"address":"Indira Canteen, 2nd Cross Road, Domlur Stage 2"},
+    {"id":"ic47","name":"Azad Nagar","lat":12.951841,"lon":77.555693,"hub":false,"source":"benscl","record":47,"address":"Indira Canteen, opposite Jinke Park"},
+    {"id":"ic98","name":"Jayanagar","lat":12.943434,"lon":77.583065,"hub":false,"source":"benscl","record":98,"address":"Indira Canteen, Ashoka Pillar, Jayanagar East"},
+    {"id":"ic81","name":"Adugodi","lat":12.941349,"lon":77.608848,"hub":false,"source":"benscl","record":81,"address":"Indira Canteen, near Adugodi traffic police station"}
+  ]
+}

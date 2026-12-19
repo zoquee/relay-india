@@ -1,0 +1,10 @@
+.local/
+.wrangler/
+.venv/
+__pycache__/
+.env*
+.dev.vars*
+*.sqlite*
+node_modules/
+*.log
+
